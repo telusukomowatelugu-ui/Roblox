@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { margin: 0; overflow: hidden; background: #050508; font-family: sans-serif; }
+    #startBtn {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      padding: 15px 25px; font-size: 18px; background: #b71c1c; color: white;
+      border: none; border-radius: 8px; cursor: pointer; z-index: 10;
+    }
+  </style>
+  <script src="three.min.js"></script>
+</head>
+<body>
+<button id="startBtn">Tap to Start Horror Short</button>
+<audio id="voiceover" src="voiceover.mp3"></audio>
+
+<script>
+  // Helper: Generate Built-In Roblox Procedural Textures (No File Upload Needed)
+  function makeRobloxTexture(type) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    if (type === 'studs') {
+      ctx.fillStyle = '#1b3b1b';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#112611';
+      ctx.lineWidth = 4;
+      for (let x = 0; x < 256; x += 64) {
+        for (let y = 0; y < 256; y += 64) {
+          ctx.strokeRect(x, y, 64, 64);
+          ctx.beginPath();
+          ctx.arc(x + 32, y + 32, 16, 0, Math.PI * 2);
+          ctx.fillStyle = '#254d25';
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    } else if (type === 'road') {
+      ctx.fillStyle = '#222226';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 800; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? '#2d2d33' : '#18181c';
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+      }
+      ctx.fillStyle = '#7a6a1c';
+      ctx.fillRect(122, 0, 12, 140);
+    } else if (type === 'brick') {
+      ctx.fillStyle = '#2d2d35';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#3b3b45';
+      for (let y = 0; y < 256; y += 32) {
+        const offset = (y / 32) % 2 === 0 ? 0 : 32;
+        for (let x = -32; x < 256; x += 64) {
+          ctx.fillRect(x + offset + 2, y + 2, 60, 28);
+        }
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050508);
+  scene.fog = new THREE.FogExp2(0x050508, 0.042);
+
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const grassTex = makeRobloxTexture('studs');
+  grassTex.repeat.set(30, 30);
+
+  const roadTex = makeRobloxTexture('road');
+  roadTex.repeat.set(1, 20);
+
+  const wallTex = makeRobloxTexture('brick');
+  wallTex.repeat.set(2, 3);
+
+  scene.add(new THREE.AmbientLight(0x2a2a40, 0.8));
+  const flashlight = new THREE.SpotLight(0xfff5cc, 3.5, 55, Math.PI / 5, 0.5);
+  scene.add(flashlight);
+  scene.add(flashlight.target);
+
+  const lightning = new THREE.PointLight(0x88ccff, 0, 150);
+  lightning.position.set(0, 40, 0);
+  scene.add(lightning);
+
+  // Classic Roblox Studded Ground
+  const ground = new THREE.Mesh(
+    new THREE.BoxGeometry(100, 1, 120),
+    new THREE.MeshStandardMaterial({ map: grassTex })
+  );
+  ground.position.y = -0.5;
+  scene.add(ground);
+
+  // Asphalt Road with Yellow Line
+  const road = new THREE.Mesh(
+    new THREE.BoxGeometry(10, 1.05, 120),
+    new THREE.MeshStandardMaterial({ map: roadTex })
+  );
+  road.position.y = -0.5;
+  scene.add(road);
+
+  // Roblox Brick Town Buildings
+  const wallMat = new THREE.MeshStandardMaterial({ map: wallTex });
+  for (let i = -50; i <= 50; i += 16) {
+    [-12, 12].forEach((x) => {
+      const h = 12 + Math.abs(i % 8);
+      const house = new THREE.Mesh(new THREE.BoxGeometry(8, h, 8), wallMat);
+      house.position.set(x, h / 2, i);
+      scene.add(house);
+    });
+  }
+
+  // Player Avatar
+  const player = new THREE.Group();
+  const pTorso = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2, 0.8), new THREE.MeshStandardMaterial({ color: 0x1565c0 }));
+  pTorso.position.y = 2.5;
+  const pHead = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xfdd835 }));
+  pHead.position.y = 4.1;
+  player.add(pTorso, pHead);
+  scene.add(player);
+
+  // Shadowy Monster Chasing Behind
+  const monster = new THREE.Group();
+  const mBody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.8, 1), new THREE.MeshStandardMaterial({ color: 0x050505 }));
+  mBody.position.y = 2.2;
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+  const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.2), eyeMat);
+  eyeL.position.set(-0.25, 3.6, -0.5);
+  const eyeR = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.15, 0.2), eyeMat);
+  eyeR.position.set(0.25, 3.6, -0.5);
+  monster.add(mBody, eyeL, eyeR);
+  scene.add(monster);
+
+  let running = false;
+  document.getElementById('startBtn').onclick = () => {
+    document.getElementById('startBtn').style.display = 'none';
+    const audio = document.getElementById('voiceover');
+    if (audio) audio.play().catch(() => {});
+    running = true;
+  };
+
+  let zPos = 40;
+  function animate() {
+    requestAnimationFrame(animate);
+    if (running) {
+      zPos -= 0.12;
+      if (zPos < -40) zPos = 40;
+
+      player.position.set(0, Math.abs(Math.sin(zPos * 4)) * 0.25, zPos);
+      monster.position.set(Math.sin(zPos * 2) * 0.5, Math.abs(Math.cos(zPos * 4)) * 0.3, zPos + 8);
+
+      flashlight.position.set(0, 4, zPos - 1);
+      flashlight.target.position.set(0, 2, zPos - 15);
+
+      camera.position.set(2.5, 5, zPos - 8);
+      camera.lookAt(0, 3, zPos + 5);
+
+      lightning.intensity = Math.random() > 0.985 ? 8 : 0;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+</script>
+</body>
+</html>
