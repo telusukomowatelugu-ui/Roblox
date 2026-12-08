@@ -3,55 +3,75 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roblox Town Telugu Shorts Studio</title>
+  <title>Dynamic Roblox Story Shorts Studio</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 12px; }
+    body { margin: 0; background: #090e1a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 12px; }
     h2 { margin: 6px 0 10px; font-size: 18px; text-align: center; color: #38bdf8; }
-    .controls { width: 100%; max-width: 420px; background: #1e293b; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .controls { width: 100%; max-width: 440px; background: #141d33; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; border: 1px solid #273554; }
     label { font-size: 12px; color: #94a3b8; font-weight: 600; }
-    input, textarea, select, button { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 14px; }
-    textarea { resize: vertical; height: 68px; }
+    input, textarea, select, button { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #0b1120; color: #fff; font-size: 14px; }
+    textarea { resize: vertical; height: 84px; }
     .row { display: flex; gap: 8px; }
     button { background: #2563eb; border: none; font-weight: 700; cursor: pointer; }
     button.record { background: #dc2626; }
     button:disabled { opacity: 0.5; }
     #status { font-size: 13px; text-align: center; color: #facc15; font-weight: 600; min-height: 18px; }
-    .preview-wrap { width: 270px; height: 480px; border: 2px solid #38bdf8; border-radius: 12px; overflow: hidden; background: #000; position: relative; }
-    canvas { width: 100%; height: 100%; display: block; }
+    .preview-wrap { border: 2px solid #38bdf8; border-radius: 12px; overflow: hidden; background: #000; position: relative; max-width: 100%; }
+    canvas { display: block; max-width: 100%; height: auto; }
   </style>
 </head>
 <body>
-  <h2>🎮 Roblox Town Telugu Shorts Maker (9:16)</h2>
+  <h2>🎬 Dynamic Roblox Story Generator (Any Genre)</h2>
 
   <div class="controls">
     <div class="row">
       <div style="flex:1">
-        <label>Town Name (Shop Board)</label>
-        <input id="townName" value="మన ఊరు బజార్" />
+        <label>Town / Place Name</label>
+        <input id="placeName" value="మన ఊరు" />
       </div>
-      <div style="width:110px">
-        <label>Duration (sec)</label>
-        <input id="duration" type="number" value="60" min="5" max="90" />
+      <div style="width:90px">
+        <label>Seconds</label>
+        <input id="duration" type="number" value="30" min="5" max="180" />
       </div>
     </div>
 
-    <label>Telugu Captions (1 line per scene)</label>
-    <textarea id="captions">హలో ఫ్రెండ్స్! ఈరోజు మన ఊరిలోకి రోబ్లాక్స్ క్యారెక్టర్ వచ్చింది!
-ఇక్కడ బజార్ సందడి చూడండి, అద్భుతంగా ఉంది కదా!
-వేడి వేడి చాయ్ తాగి ఊరంతా తిరిగేద్దాం పదండి!</textarea>
+    <div class="row">
+      <div style="flex:1">
+        <label>Genre / Mood</label>
+        <select id="genre">
+          <option value="auto" selected>Auto-Adapt from Story</option>
+          <option value="horror">Horror Night</option>
+          <option value="comedy">Comedy / Fun</option>
+          <option value="mystery">Mystery / Thriller</option>
+          <option value="adventure">Town Adventure</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label>Aspect Ratio</label>
+        <select id="format">
+          <option value="9x16" selected>9:16 Shorts</option>
+          <option value="16x9">16:9 YouTube</option>
+        </select>
+      </div>
+    </div>
 
-    <label>Upload Telugu Voiceover (.mp3 / .wav) - Optional</label>
+    <label>Your Storyline (1 line = 1 scene; sign & mood adapt automatically)</label>
+    <textarea id="storyLines">రాత్రి 7 గంటలకు ఊరి చివర ఇంటి ముందు ఆగిపోయాడు
+వెనక్కి తిరిగి చూడకూడదు అనే నియమం గుర్తొచ్చింది
+అందరూ నవ్వుతూ కొత్త షాప్ ఓపెనింగ్ కి వెళ్లారు</textarea>
+
+    <label>Upload Voiceover (.mp3 / .wav) - Optional</label>
     <input id="audioFile" type="file" accept="audio/*" />
 
     <div class="row">
-      <button id="applyBtn">Update Text</button>
+      <button id="applyBtn">Update Story</button>
       <button id="recordBtn" class="record">● Render & Download</button>
     </div>
-    <div id="status">Ready — Tap Render to record 60s video</div>
+    <div id="status">Ready — Enter any storyline and tap Render</div>
   </div>
 
-  <div class="preview-wrap">
+  <div id="previewWrap" class="preview-wrap" style="width: 270px; height: 480px;">
     <canvas id="outCanvas" width="720" height="1280"></canvas>
   </div>
 
@@ -59,149 +79,240 @@
   <script>
     const outCanvas = document.getElementById('outCanvas');
     const ctx = outCanvas.getContext('2d');
+    const previewWrap = document.getElementById('previewWrap');
     const statusEl = document.getElementById('status');
 
-    // Offscreen 3D WebGL Renderer (720x1280 for smooth phone encoding)
     const glCanvas = document.createElement('canvas');
-    glCanvas.width = 720;
-    glCanvas.height = 1280;
     const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true });
-    renderer.setSize(720, 1280, false);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x7dd3fc);
-    scene.fog = new THREE.Fog(0x7dd3fc, 25, 95);
+    const camera = new THREE.PerspectiveCamera(48, 720 / 1280, 0.1, 140);
+    camera.position.set(1.2, 3.1, 9.2);
+    camera.lookAt(0.2, 2.3, 0.3);
 
-    const camera = new THREE.PerspectiveCamera(55, 720 / 1280, 0.1, 150);
-    camera.position.set(0, 4.2, 8.5);
-    camera.lookAt(0, 2.2, -5);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    const mainLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+    mainLight.position.set(-8, 16, 10);
+    const accentLight = new THREE.PointLight(0xffa42b, 2.5, 14);
+    accentLight.position.set(-2.2, 2.6, 1.5);
+    scene.add(ambientLight, mainLight, accentLight);
 
-    // Lights
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const sun = new THREE.DirectionalLight(0xfffbeb, 0.9);
-    sun.position.set(12, 24, 10);
-    scene.add(sun);
-
-    // Road & Sidewalks
-    const road = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 0.2, 240),
-      new THREE.MeshStandardMaterial({ color: 0x334155 })
-    );
+    // Environment (Road, Sidewalk, Yard, House, Fence, Signboard)
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.85 });
+    const road = new THREE.Mesh(new THREE.BoxGeometry(44, 0.2, 8), roadMat);
+    road.position.set(0, 0, 5.2);
     scene.add(road);
 
-    const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(80, 0.15, 240),
-      new THREE.MeshStandardMaterial({ color: 0x4ade80 })
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(44, 0.32, 3.2),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
     );
-    ground.position.y = -0.05;
+    sidewalk.position.set(0, 0.06, 2.4);
+    scene.add(sidewalk);
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e462a, roughness: 0.95 });
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(44, 0.25, 18), groundMat);
+    ground.position.set(0, 0.02, -7);
     scene.add(ground);
 
-    // Road Dashes
-    const dashes = [];
-    for (let z = 10; z > -160; z -= 8) {
-      const dash = new THREE.Mesh(
-        new THREE.BoxGeometry(0.35, 0.22, 3.5),
-        new THREE.MeshStandardMaterial({ color: 0xfef08a })
-      );
-      dash.position.set(0, 0.02, z);
-      scene.add(dash);
-      dashes.push(dash);
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x4b709c, roughness: 0.7 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x612832, roughness: 0.8 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+
+    const house = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.4, 5.6), wallMat);
+    bodyMesh.position.set(-1.1, 2.2, -1.6);
+    const roofMesh = new THREE.Mesh(new THREE.ConeGeometry(6.8, 2.65, 4), roofMat);
+    roofMesh.position.set(-1.1, 5.7, -1.6);
+    roofMesh.rotation.y = Math.PI / 4;
+
+    const winPane = new THREE.Mesh(
+      new THREE.BoxGeometry(1.9, 1.55, 0.14),
+      new THREE.MeshBasicMaterial({ color: 0xffa726 })
+    );
+    winPane.position.set(-2.45, 2.6, 1.22);
+
+    const doorMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1.25, 2.55, 0.24),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c })
+    );
+    doorMesh.position.set(1.2, 1.38, 1.22);
+
+    house.add(bodyMesh, roofMesh, winPane, doorMesh);
+    scene.add(house);
+
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
+    for (let x = -8.5; x <= 5.2; x += 0.75) {
+      const picket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.5, 0.12), fenceMat);
+      picket.position.set(x, 0.9, 0.55);
+      scene.add(picket);
     }
 
-    // Create Signboard Texture
-    function makeBoardTexture(text) {
+    // Dynamic Signboard (updates from current story line + place name)
+    function makeDynamicSign(lineText, placeText, theme) {
       const c = document.createElement('canvas');
-      c.width = 512; c.height = 128;
+      c.width = 512; c.height = 256;
       const g = c.getContext('2d');
-      g.fillStyle = '#facc15';
-      g.fillRect(0, 0, 512, 128);
-      g.strokeStyle = '#b91c1c';
-      g.lineWidth = 10;
-      g.strokeRect(5, 5, 502, 118);
-      g.fillStyle = '#1e293b';
-      g.font = 'bold 42px sans-serif';
+
+      const palettes = {
+        horror:  { bg: '#090d16', border: '#ef4444', top: '#f97316', sub: '#f8fafc' },
+        comedy:  { bg: '#fef08a', border: '#ea580c', top: '#be123c', sub: '#0f172a' },
+        mystery: { bg: '#111827', border: '#8b5cf6', top: '#c4b5fd', sub: '#e2e8f0' },
+        adventure:{ bg: '#0f172a', border: '#38bdf8', top: '#facc15', sub: '#f8fafc' }
+      };
+      const p = palettes[theme] || palettes.adventure;
+
+      g.fillStyle = p.bg;
+      g.fillRect(0, 0, 512, 256);
+      g.strokeStyle = p.border;
+      g.lineWidth = 12;
+      g.strokeRect(8, 8, 496, 240);
+
+      g.fillStyle = p.top;
+      g.font = 'bold 34px sans-serif';
       g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(text, 256, 66);
+      g.fillText((placeText || 'STORY').slice(0, 22), 256, 72);
+
+      g.fillStyle = p.sub;
+      g.font = 'bold 28px sans-serif';
+      const shortLine = (lineText || '').slice(0, 28);
+      g.fillText(shortLine, 256, 152);
+
       return new THREE.CanvasTexture(c);
     }
 
-    // Town Buildings & Trees
-    const props = [];
-    const shopColors = [0xf97316, 0xec4899, 0x14b8a6, 0xeab308, 0x8b5cf6, 0xef4444];
-    const signMaterials = [];
+    const signMat = new THREE.MeshBasicMaterial({ map: makeDynamicSign('', '', 'adventure') });
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.14), signMat);
+    signBoard.position.set(2.4, 2.25, 1.75);
+    signBoard.rotation.y = -0.22;
+    const signPost = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.08, 0.08, 2.3),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+    );
+    signPost.position.set(2.4, 1.15, 1.75);
+    scene.add(signBoard, signPost);
 
-    for (let i = 0; i < 24; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const z = -i * 7;
-      const h = 4.5 + (i % 3) * 2;
-      const bldg = new THREE.Mesh(
-        new THREE.BoxGeometry(5.5, h, 5),
-        new THREE.MeshStandardMaterial({ color: shopColors[i % shopColors.length] })
-      );
-      bldg.position.set(side * 8.5, h / 2, z);
-      scene.add(bldg);
+    // Roblox Character
+    const player = new THREE.Group();
+    const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.75 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0x9a6b4c, roughness: 0.65 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 });
 
-      // Town Signboard on every 2nd shop
-      const signMat = new THREE.MeshBasicMaterial({ map: makeBoardTexture(document.getElementById('townName').value) });
-      signMaterials.push(signMat);
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.1, 0.2), signMat);
-      sign.position.set(side * 5.7, 3.2, z);
-      sign.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
-      scene.add(sign);
+    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.65), hoodieMat);
+    pTorso.position.y = 1.85;
+    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), skinMat);
+    pHead.position.y = 3.02;
+    const pHair = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 0.92), new THREE.MeshStandardMaterial({ color: 0x1e1b18 }));
+    pHair.position.set(0, 3.35, -0.04);
+    const pArmL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
+    pArmL.position.set(-0.85, 1.85, 0);
+    const pArmR = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
+    pArmR.position.set(0.85, 1.85, 0);
+    const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.55), pantsMat);
+    pLegL.position.set(-0.3, 0.62, 0);
+    const pLegR = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.55), pantsMat);
+    pLegR.position.set(0.3, 0.62, 0);
 
-      // Coconut / Town Tree
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.3, 3.5),
-        new THREE.MeshStandardMaterial({ color: 0x78350f })
-      );
-      trunk.position.set(side * 5.2, 1.75, z - 3.5);
-      const crown = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(1.4),
-        new THREE.MeshStandardMaterial({ color: 0x16a34a })
-      );
-      crown.position.set(side * 5.2, 3.8, z - 3.5);
-      scene.add(trunk, crown);
+    player.add(pTorso, pHead, pHair, pArmL, pArmR, pLegL, pLegR);
+    player.position.set(0.45, 0.22, 2.35);
+    player.rotation.y = 0.38;
+    scene.add(player);
 
-      props.push({ bldg, sign, trunk, crown });
+    function detectTheme(lineText) {
+      const selected = document.getElementById('genre').value;
+      if (selected !== 'auto') return selected;
+      const s = (lineText || '').toLowerCase();
+      if (/horror|ghost|scary|blood|night|dark|చీకటి|భయం|దెయ్యం|రాత్రి|చూడకూడదు/.test(s)) return 'horror';
+      if (/funny|comedy|joke|laugh|fun|party|నవ్వు|కామెడీ|ఫన్|సరదా/.test(s)) return 'comedy';
+      if (/mystery|secret|clue|solve|detective|రహస్యం|మిస్టరీ/.test(s)) return 'mystery';
+      return 'adventure';
     }
 
-    // Blocky Roblox-Style Character
-    const avatar = new THREE.Group();
-    const matYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15 });
-    const matBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb });
-    const matGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a });
+    function applyTheme(theme) {
+      if (theme === 'horror') {
+        scene.background = new THREE.Color(0x0b1326);
+        scene.fog = new THREE.FogExp2(0x0b1326, 0.024);
+        ambientLight.color.setHex(0x5b6b99);
+        ambientLight.intensity = 0.85;
+        mainLight.color.setHex(0x93c5fd);
+        accentLight.color.setHex(0xffa42b);
+        groundMat.color.setHex(0x163020);
+      } else if (theme === 'comedy') {
+        scene.background = new THREE.Color(0x38bdf8);
+        scene.fog = new THREE.FogExp2(0x38bdf8, 0.008);
+        ambientLight.color.setHex(0xffffff);
+        ambientLight.intensity = 1.0;
+        mainLight.color.setHex(0xfef08a);
+        accentLight.color.setHex(0xf472b6);
+        groundMat.color.setHex(0x22c55e);
+      } else if (theme === 'mystery') {
+        scene.background = new THREE.Color(0x16122b);
+        scene.fog = new THREE.FogExp2(0x16122b, 0.018);
+        ambientLight.color.setHex(0x8b7ec8);
+        ambientLight.intensity = 0.85;
+        mainLight.color.setHex(0xc4b5fd);
+        accentLight.color.setHex(0x38bdf8);
+        groundMat.color.setHex(0x1b332c);
+      } else {
+        scene.background = new THREE.Color(0x0ea5e9);
+        scene.fog = new THREE.FogExp2(0x0ea5e9, 0.01);
+        ambientLight.color.setHex(0xffffff);
+        ambientLight.intensity = 0.95;
+        mainLight.color.setHex(0xfffbeb);
+        accentLight.color.setHex(0xfacc15);
+        groundMat.color.setHex(0x16a34a);
+      }
+    }
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 0.7), matBlue);
-    torso.position.y = 2.05;
+    function updateFormat() {
+      const is16x9 = document.getElementById('format').value === '16x9';
+      const w = is16x9 ? 1280 : 720;
+      const h = is16x9 ? 720 : 1280;
+      outCanvas.width = w;
+      outCanvas.height = h;
+      glCanvas.width = w;
+      glCanvas.height = h;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      previewWrap.style.width = is16x9 ? '340px' : '270px';
+      previewWrap.style.height = is16x9 ? '191px' : '480px';
+    }
 
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), matYellow);
-    head.position.y = 3.35;
+    let lastActiveLine = '';
+    let activeTheme = 'adventure';
 
-    const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 0.55), matYellow);
-    leftArm.position.set(-0.98, 2.05, 0);
-    const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 0.55), matYellow);
-    rightArm.position.set(0.98, 2.05, 0);
-
-    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.65), matGreen);
-    leftLeg.position.set(-0.34, 0.68, 0);
-    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.3, 0.65), matGreen);
-    rightLeg.position.set(0.34, 0.68, 0);
-
-    avatar.add(torso, head, leftArm, rightArm, leftLeg, rightLeg);
-    scene.add(avatar);
+    function refreshFromStory(lineText) {
+      const theme = detectTheme(lineText);
+      const place = document.getElementById('placeName').value;
+      if (lineText !== lastActiveLine || theme !== activeTheme) {
+        lastActiveLine = lineText;
+        activeTheme = theme;
+        applyTheme(theme);
+        signMat.map = makeDynamicSign(lineText, place, theme);
+        signMat.needsUpdate = true;
+      }
+    }
 
     document.getElementById('applyBtn').onclick = () => {
-      const tex = makeBoardTexture(document.getElementById('townName').value || 'మన ఊరు');
-      signMaterials.forEach(m => { m.map = tex; m.needsUpdate = true; });
-      statusEl.textContent = 'Updated town boards & captions!';
+      updateFormat();
+      const firstLine = document.getElementById('storyLines').value.split('\n').filter(Boolean)[0] || '';
+      lastActiveLine = '';
+      refreshFromStory(firstLine);
+      statusEl.textContent = `Adapted to "${activeTheme}" mode!`;
     };
+    document.getElementById('format').onchange = updateFormat;
+    document.getElementById('genre').onchange = () => {
+      const firstLine = document.getElementById('storyLines').value.split('\n').filter(Boolean)[0] || '';
+      lastActiveLine = '';
+      refreshFromStory(firstLine);
+    };
+    updateFormat();
 
-    // Animation & 2D Caption Overlay Loop
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
     let isRecording = false;
     let recStart = 0;
-    let totalDur = 60;
+    let totalDur = 30;
 
     function wrapText(context, text, x, y, maxWidth, lineHeight) {
       const words = text.split(' ');
@@ -217,8 +328,9 @@
         }
       }
       lines.push(line.trim());
+      const startY = y - (lines.length - 1) * lineHeight;
       lines.forEach((l, idx) => {
-        const ly = y + idx * lineHeight;
+        const ly = startY + idx * lineHeight;
         context.strokeText(l, x, ly);
         context.fillText(l, x, ly);
       });
@@ -228,70 +340,58 @@
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      // Walk animation
-      const swing = Math.sin(t * 7) * 0.65;
-      leftLeg.rotation.x = swing;
-      rightLeg.rotation.x = -swing;
-      leftArm.rotation.x = -swing * 0.8;
-      rightArm.rotation.x = swing * 0.8;
-      avatar.position.y = Math.abs(Math.sin(t * 7)) * 0.14;
-      avatar.rotation.y = Math.sin(t * 1.2) * 0.18;
+      const rawLines = document.getElementById('storyLines').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const elapsed = isRecording ? (performance.now() - recStart) / 1000 : t;
+      const currentLine = rawLines.length > 0
+        ? rawLines[Math.floor((elapsed / totalDur) * rawLines.length) % rawLines.length]
+        : '';
 
-      // Move town street toward camera
-      const speed = 0.22;
-      dashes.forEach(d => {
-        d.position.z += speed;
-        if (d.position.z > 14) d.position.z -= 168;
-      });
-      props.forEach(p => {
-        [p.bldg, p.sign, p.trunk, p.crown].forEach(obj => {
-          obj.position.z += speed;
-          if (obj.position.z > 14) obj.position.z -= 168;
-        });
-      });
+      refreshFromStory(currentLine);
 
-      // Camera gentle cinematic sway
-      camera.position.x = Math.sin(t * 0.7) * 1.4;
-      camera.lookAt(0, 2.3, -4);
+      // Motion adapts to active theme
+      if (activeTheme === 'comedy') {
+        player.position.y = 0.22 + Math.abs(Math.sin(t * 7)) * 0.35;
+        pArmL.rotation.z = Math.sin(t * 7) * 0.6;
+        pArmR.rotation.z = -Math.sin(t * 7) * 0.6;
+      } else if (activeTheme === 'horror') {
+        player.position.y = 0.22 + Math.sin(t * 3.5) * 0.04;
+        pHead.rotation.y = Math.sin(t * 1.4) * 0.55;
+        pArmL.rotation.z = 0;
+        pArmR.rotation.z = 0;
+      } else {
+        player.position.y = 0.22 + Math.sin(t * 4.5) * 0.12;
+        pHead.rotation.y = Math.sin(t * 1.8) * 0.3;
+        pArmL.rotation.x = Math.sin(t * 4.5) * 0.35;
+        pArmR.rotation.x = -Math.sin(t * 4.5) * 0.35;
+      }
+
+      camera.position.x = 1.2 + Math.sin(t * 0.6) * 0.25;
+      camera.lookAt(0.25, 2.25, 0.4);
 
       renderer.render(scene, camera);
+      const cw = outCanvas.width;
+      const ch = outCanvas.height;
+      ctx.drawImage(glCanvas, 0, 0, cw, ch);
 
-      // Composite 3D frame + Telugu Banner & Subtitles onto output canvas
-      ctx.drawImage(glCanvas, 0, 0, 720, 1280);
-
-      // Top Town Badge
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-      ctx.fillRect(40, 48, 640, 68);
-      ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 34px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('📍 ' + (document.getElementById('townName').value || 'మన ఊరు'), 360, 93);
-
-      // Timed Telugu Captions
-      const lines = document.getElementById('captions').value.split('\n').filter(Boolean);
-      if (lines.length > 0) {
-        const elapsed = isRecording ? (performance.now() - recStart) / 1000 : t;
-        const idx = Math.floor((elapsed / totalDur) * lines.length) % lines.length;
+      if (currentLine) {
         ctx.font = 'bold 40px sans-serif';
         ctx.textAlign = 'center';
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 10;
         ctx.strokeStyle = '#000000';
-        ctx.fillStyle = '#ffffff';
-        wrapText(ctx, lines[idx], 360, 1020, 630, 52);
+        ctx.fillStyle = activeTheme === 'comedy' ? '#ffffff' : '#facc15';
+        wrapText(ctx, currentLine, cw / 2, ch - 230, cw - 70, 52);
       }
     }
     animate();
 
-    // Record & Export Video on Phone Processor
     document.getElementById('recordBtn').onclick = async () => {
       const btn = document.getElementById('recordBtn');
-      totalDur = Math.max(5, Math.min(90, Number(document.getElementById('duration').value) || 60));
+      totalDur = Math.max(5, Math.min(180, Number(document.getElementById('duration').value) || 30));
       btn.disabled = true;
 
       const stream = outCanvas.captureStream(30);
       let audioEl = null;
 
-      // Mix uploaded Telugu audio if selected
       const file = document.getElementById('audioFile').files[0];
       if (file) {
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -316,7 +416,7 @@
         const blob = new Blob(chunks, { type: mime });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'roblox-telugu-short.webm';
+        a.download = 'roblox-story-video.webm';
         a.click();
         statusEl.textContent = '✅ Done! Video downloaded to your phone.';
       };
@@ -337,4 +437,5 @@
   </script>
 </body>
 </html>
+
 
