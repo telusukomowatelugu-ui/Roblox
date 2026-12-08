@@ -6,23 +6,23 @@
   <title>Dynamic Roblox Story Shorts Studio</title>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #090e1a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 12px; }
-    h2 { margin: 6px 0 10px; font-size: 18px; text-align: center; color: #38bdf8; }
-    .controls { width: 100%; max-width: 440px; background: #141d33; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; border: 1px solid #273554; }
+    body { margin: 0; background: #070b14; color: #f8fafc; display: flex; flex-direction: column; align-items: center; padding: 12px; }
+    h2 { margin: 6px 0 10px; font-size: 18px; text-align: center; color: #facc15; }
+    .controls { width: 100%; max-width: 440px; background: #121a2d; padding: 12px; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; border: 1px solid #263452; }
     label { font-size: 12px; color: #94a3b8; font-weight: 600; }
-    input, textarea, select, button { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #0b1120; color: #fff; font-size: 14px; }
-    textarea { resize: vertical; height: 84px; }
+    input, textarea, select, button { width: 100%; padding: 9px; border-radius: 8px; border: 1px solid #334155; background: #090e1a; color: #fff; font-size: 14px; }
+    textarea { resize: vertical; height: 82px; }
     .row { display: flex; gap: 8px; }
     button { background: #2563eb; border: none; font-weight: 700; cursor: pointer; }
     button.record { background: #dc2626; }
     button:disabled { opacity: 0.5; }
     #status { font-size: 13px; text-align: center; color: #facc15; font-weight: 600; min-height: 18px; }
-    .preview-wrap { border: 2px solid #38bdf8; border-radius: 12px; overflow: hidden; background: #000; position: relative; max-width: 100%; }
+    .preview-wrap { border: 2px solid #facc15; border-radius: 12px; overflow: hidden; background: #000; position: relative; max-width: 100%; }
     canvas { display: block; max-width: 100%; height: auto; }
   </style>
 </head>
 <body>
-  <h2>🎬 Dynamic Roblox Story Generator (Any Genre)</h2>
+  <h2>🎬 Dynamic Roblox Story Studio (Any Story)</h2>
 
   <div class="controls">
     <div class="row">
@@ -57,9 +57,9 @@
     </div>
 
     <label>Your Storyline (1 line = 1 scene; sign & mood adapt automatically)</label>
-    <textarea id="storyLines">రాత్రి 7 గంటలకు ఊరి చివర ఇంటి ముందు ఆగిపోయాడు
-వెనక్కి తిరిగి చూడకూడదు అనే నియమం గుర్తొచ్చింది
-అందరూ నవ్వుతూ కొత్త షాప్ ఓపెనింగ్ కి వెళ్లారు</textarea>
+    <textarea id="storyLines">రాత్రి 7 గంటలకు ఇంటి ముందు ఆగిపోయాడు
+వెనక్కి చూడకూడదు అనే నియమం గుర్తొచ్చింది
+అందరూ కలిసి కొత్త షాప్ ఓపెనింగ్ కి వెళ్లారు</textarea>
 
     <label>Upload Voiceover (.mp3 / .wav) - Optional</label>
     <input id="audioFile" type="file" accept="audio/*" />
@@ -83,82 +83,247 @@
     const statusEl = document.getElementById('status');
 
     const glCanvas = document.createElement('canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true });
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(48, 720 / 1280, 0.1, 140);
-    camera.position.set(1.2, 3.1, 9.2);
-    camera.lookAt(0.2, 2.3, 0.3);
+    const camera = new THREE.PerspectiveCamera(45, 720 / 1280, 0.1, 150);
+    camera.position.set(1.25, 2.95, 8.8);
+    camera.lookAt(0.25, 2.35, 0.35);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-    const mainLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
-    mainLight.position.set(-8, 16, 10);
-    const accentLight = new THREE.PointLight(0xffa42b, 2.5, 14);
-    accentLight.position.set(-2.2, 2.6, 1.5);
-    scene.add(ambientLight, mainLight, accentLight);
-
-    // Environment (Road, Sidewalk, Yard, House, Fence, Signboard)
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x263244, roughness: 0.85 });
-    const road = new THREE.Mesh(new THREE.BoxGeometry(44, 0.2, 8), roadMat);
-    road.position.set(0, 0, 5.2);
-    scene.add(road);
-
-    const sidewalk = new THREE.Mesh(
-      new THREE.BoxGeometry(44, 0.32, 3.2),
-      new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
-    );
-    sidewalk.position.set(0, 0.06, 2.4);
-    scene.add(sidewalk);
-
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1e462a, roughness: 0.95 });
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(44, 0.25, 18), groundMat);
-    ground.position.set(0, 0.02, -7);
-    scene.add(ground);
-
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0x4b709c, roughness: 0.7 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x612832, roughness: 0.8 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
-
-    const house = new THREE.Group();
-    const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(8.8, 4.4, 5.6), wallMat);
-    bodyMesh.position.set(-1.1, 2.2, -1.6);
-    const roofMesh = new THREE.Mesh(new THREE.ConeGeometry(6.8, 2.65, 4), roofMat);
-    roofMesh.position.set(-1.1, 5.7, -1.6);
-    roofMesh.rotation.y = Math.PI / 4;
-
-    const winPane = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 1.55, 0.14),
-      new THREE.MeshBasicMaterial({ color: 0xffa726 })
-    );
-    winPane.position.set(-2.45, 2.6, 1.22);
-
-    const doorMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.25, 2.55, 0.24),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c })
-    );
-    doorMesh.position.set(1.2, 1.38, 1.22);
-
-    house.add(bodyMesh, roofMesh, winPane, doorMesh);
-    scene.add(house);
-
-    const fenceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0 });
-    for (let x = -8.5; x <= 5.2; x += 0.75) {
-      const picket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.5, 0.12), fenceMat);
-      picket.position.set(x, 0.9, 0.55);
-      scene.add(picket);
+    // Procedural Textures for realistic surface detail
+    function makeSidingTexture(baseHex, lineHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 16) {
+        g.fillStyle = 'rgba(255,255,255,0.08)';
+        g.fillRect(0, y, 256, 3);
+        g.fillStyle = lineHex;
+        g.fillRect(0, y + 13, 256, 3);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
     }
 
-    // Dynamic Signboard (updates from current story line + place name)
+    function makeRoofTexture(baseHex, tileHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = tileHex;
+      g.lineWidth = 2;
+      for (let y = 0; y < 256; y += 20) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+        const offset = (y / 20) % 2 === 0 ? 0 : 16;
+        for (let x = offset; x < 256; x += 32) {
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 20); g.stroke();
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 3);
+      return tex;
+    }
+
+    function makeConcreteTexture(baseHex, jointHex) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 600; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+        g.fillRect((i * 73) % 256, (i * 137) % 256, 3, 3);
+      }
+      g.strokeStyle = jointHex;
+      g.lineWidth = 3;
+      for (let x = 0; x <= 256; x += 64) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(12, 2);
+      return tex;
+    }
+
+    function makeGlowingWindowTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#ff8c1a');
+      grad.addColorStop(0.55, '#ffb732');
+      grad.addColorStop(1, '#ffe082');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 256, 256);
+      // Blinds / curtain lines
+      g.fillStyle = 'rgba(120, 45, 0, 0.25)';
+      for (let y = 18; y < 240; y += 22) {
+        g.fillRect(10, y, 236, 7);
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Lighting
+    const hemiLight = new THREE.HemisphereLight(0x8aa4e8, 0x1e293b, 0.85);
+    const keyLight = new THREE.DirectionalLight(0xc7d2fe, 0.95);
+    keyLight.position.set(-9, 18, 11);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+
+    const windowLight = new THREE.PointLight(0xff9e22, 4.2, 16);
+    windowLight.position.set(-2.35, 2.55, 1.85);
+
+    const porchLight = new THREE.PointLight(0xffe4b5, 1.5, 9);
+    porchLight.position.set(1.2, 3.25, 1.8);
+
+    scene.add(hemiLight, keyLight, windowLight, porchLight);
+
+    // Street, Curb, Sidewalk & Yard
+    const roadTex = makeConcreteTexture('#182030', '#0f1520');
+    const road = new THREE.Mesh(
+      new THREE.BoxGeometry(46, 0.2, 7.5),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85, metalness: 0.05 })
+    );
+    road.position.set(0, 0, 5.3);
+    road.receiveShadow = true;
+    scene.add(road);
+
+    const curb = new THREE.Mesh(
+      new THREE.BoxGeometry(46, 0.34, 0.35),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 })
+    );
+    curb.position.set(0, 0.08, 1.55);
+    curb.receiveShadow = true;
+    scene.add(curb);
+
+    const sidewalkTex = makeConcreteTexture('#7c8b9e', '#475569');
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(46, 0.3, 3.1),
+      new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.78 })
+    );
+    sidewalk.position.set(0, 0.06, 2.95);
+    sidewalk.receiveShadow = true;
+    scene.add(sidewalk);
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x163320, roughness: 0.95 });
+    const ground = new THREE.Mesh(new THREE.BoxGeometry(46, 0.25, 18), groundMat);
+    ground.position.set(0, 0.02, -6.5);
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Detailed Suburban House
+    const house = new THREE.Group();
+    const sidingTex = makeSidingTexture('#4f77a6', 'rgba(15, 23, 42, 0.35)');
+    const roofTex = makeRoofTexture('#692934', 'rgba(20, 8, 12, 0.45)');
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+
+    const mainBody = new THREE.Mesh(
+      new THREE.BoxGeometry(9.0, 4.4, 5.6),
+      new THREE.MeshStandardMaterial({ map: sidingTex, roughness: 0.72 })
+    );
+    mainBody.position.set(-1.1, 2.2, -1.6);
+    mainBody.castShadow = true;
+    mainBody.receiveShadow = true;
+
+    const roof = new THREE.Mesh(
+      new THREE.ConeGeometry(7.0, 2.75, 4),
+      new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.82 })
+    );
+    roof.position.set(-1.1, 5.75, -1.6);
+    roof.rotation.y = Math.PI / 4;
+    roof.castShadow = true;
+
+    const gable = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 1.45, 0.18),
+      new THREE.MeshStandardMaterial({ map: sidingTex, roughness: 0.72 })
+    );
+    gable.position.set(-1.1, 4.88, 1.15);
+
+    const windowPane = new THREE.Mesh(
+      new THREE.BoxGeometry(1.95, 1.6, 0.14),
+      new THREE.MeshBasicMaterial({ map: makeGlowingWindowTexture() })
+    );
+    windowPane.position.set(-2.45, 2.6, 1.24);
+
+    const winFrameTop = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.1, 0.22), trimMat);
+    winFrameTop.position.set(-2.45, 3.42, 1.25);
+    const winFrameBot = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.12, 0.24), trimMat);
+    winFrameBot.position.set(-2.45, 1.78, 1.26);
+    const paneV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.18), trimMat);
+    paneV.position.set(-2.45, 2.6, 1.26);
+    const paneH = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.08, 0.18), trimMat);
+    paneH.position.set(-2.45, 2.6, 1.26);
+
+    const shutterMat = new THREE.MeshStandardMaterial({ color: 0xa81c24, roughness: 0.65 });
+    const leftShutter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.68, 0.22), shutterMat);
+    leftShutter.position.set(-3.72, 2.6, 1.24);
+    leftShutter.castShadow = true;
+    const rightShutter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.68, 0.22), shutterMat);
+    rightShutter.position.set(-1.18, 2.6, 1.24);
+    rightShutter.castShadow = true;
+
+    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.58, 2.78, 0.22), trimMat);
+    doorFrame.position.set(1.25, 1.45, 1.22);
+    const door = new THREE.Mesh(
+      new THREE.BoxGeometry(1.26, 2.56, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 })
+    );
+    door.position.set(1.25, 1.38, 1.23);
+    door.castShadow = true;
+
+    const step = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.35, 1.15), trimMat);
+    step.position.set(1.25, 0.32, 1.68);
+    step.receiveShadow = true;
+
+    house.add(mainBody, roof, gable, windowPane, winFrameTop, winFrameBot, paneV, paneH, leftShutter, rightShutter, doorFrame, door, step);
+    scene.add(house);
+
+    // Picket Fence & Yard Bushes
+    const fenceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
+    const topRail = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.16, 0.14), fenceMat);
+    topRail.position.set(-1.8, 1.22, 0.55);
+    const botRail = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.16, 0.14), fenceMat);
+    botRail.position.set(-1.8, 0.62, 0.55);
+    scene.add(topRail, botRail);
+
+    const bushMat = new THREE.MeshStandardMaterial({ color: 0x1b4628, roughness: 0.9 });
+    for (let x = -8.5; x <= 5.2; x += 0.72) {
+      const picket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.55, 0.12), fenceMat);
+      picket.position.set(x, 0.92, 0.55);
+      picket.castShadow = true;
+      scene.add(picket);
+
+      if (Math.abs(x + 2.4) < 3.6 && Math.abs(x - 0.9) > 0.75) {
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), bushMat);
+        bush.position.set(x, 0.52, 0.22);
+        bush.castShadow = true;
+        scene.add(bush);
+      }
+    }
+
+    // Dynamic Signboard Adapting to Current Story Line
     function makeDynamicSign(lineText, placeText, theme) {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 256;
       const g = c.getContext('2d');
 
       const palettes = {
-        horror:  { bg: '#090d16', border: '#ef4444', top: '#f97316', sub: '#f8fafc' },
-        comedy:  { bg: '#fef08a', border: '#ea580c', top: '#be123c', sub: '#0f172a' },
-        mystery: { bg: '#111827', border: '#8b5cf6', top: '#c4b5fd', sub: '#e2e8f0' },
-        adventure:{ bg: '#0f172a', border: '#38bdf8', top: '#facc15', sub: '#f8fafc' }
+        horror:    { bg: '#090d16', border: '#ef4444', top: '#f97316', sub: '#f8fafc' },
+        comedy:    { bg: '#fef08a', border: '#ea580c', top: '#be123c', sub: '#0f172a' },
+        mystery:   { bg: '#111827', border: '#8b5cf6', top: '#c4b5fd', sub: '#e2e8f0' },
+        adventure: { bg: '#0f172a', border: '#38bdf8', top: '#facc15', sub: '#f8fafc' }
       };
       const p = palettes[theme] || palettes.adventure;
 
@@ -171,49 +336,69 @@
       g.fillStyle = p.top;
       g.font = 'bold 34px sans-serif';
       g.textAlign = 'center';
-      g.fillText((placeText || 'STORY').slice(0, 22), 256, 72);
+      g.fillText((placeText || 'STORY').slice(0, 22), 256, 74);
 
       g.fillStyle = p.sub;
       g.font = 'bold 28px sans-serif';
-      const shortLine = (lineText || '').slice(0, 28);
-      g.fillText(shortLine, 256, 152);
+      g.fillText((lineText || '').slice(0, 28), 256, 154);
 
       return new THREE.CanvasTexture(c);
     }
 
-    const signMat = new THREE.MeshBasicMaterial({ map: makeDynamicSign('', '', 'adventure') });
+    const signMat = new THREE.MeshBasicMaterial({ map: makeDynamicSign('', '', 'horror') });
     const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.14), signMat);
-    signBoard.position.set(2.4, 2.25, 1.75);
+    signBoard.position.set(2.45, 2.25, 1.75);
     signBoard.rotation.y = -0.22;
+    signBoard.castShadow = true;
+
     const signPost = new THREE.Mesh(
       new THREE.CylinderGeometry(0.08, 0.08, 2.3),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5 })
     );
-    signPost.position.set(2.4, 1.15, 1.75);
+    signPost.position.set(2.45, 1.15, 1.75);
+    signPost.castShadow = true;
     scene.add(signBoard, signPost);
 
-    // Roblox Character
+    // Detailed Roblox Character
     const player = new THREE.Group();
-    const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.75 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0x9a6b4c, roughness: 0.65 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 });
+    const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.72 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0x9a6b4c, roughness: 0.62 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.78 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.85 });
 
-    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.35, 0.65), hoodieMat);
+    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.35, 0.66), hoodieMat);
     pTorso.position.y = 1.85;
-    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), skinMat);
-    pHead.position.y = 3.02;
-    const pHair = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 0.92), new THREE.MeshStandardMaterial({ color: 0x1e1b18 }));
-    pHair.position.set(0, 3.35, -0.04);
-    const pArmL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
-    pArmL.position.set(-0.85, 1.85, 0);
-    const pArmR = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
-    pArmR.position.set(0.85, 1.85, 0);
-    const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.55), pantsMat);
-    pLegL.position.set(-0.3, 0.62, 0);
-    const pLegR = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.55), pantsMat);
-    pLegR.position.set(0.3, 0.62, 0);
+    pTorso.castShadow = true;
 
-    player.add(pTorso, pHead, pHair, pArmL, pArmR, pLegL, pLegR);
+    const pHood = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.36, 0.74), hoodieMat);
+    pHood.position.set(0, 2.58, -0.05);
+
+    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.86, 0.86), skinMat);
+    pHead.position.y = 3.02;
+    pHead.castShadow = true;
+
+    const pHairTop = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.36, 0.94), hairMat);
+    pHairTop.position.set(0, 3.42, -0.02);
+    const pHairBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.55, 0.24), hairMat);
+    pHairBack.position.set(0, 3.16, -0.38);
+
+    const pArmL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
+    pArmL.position.set(-0.86, 1.85, 0);
+    pArmL.castShadow = true;
+
+    const pArmR = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
+    pArmR.position.set(0.86, 1.85, 0);
+    pArmR.castShadow = true;
+
+    const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.56), pantsMat);
+    pLegL.position.set(-0.3, 0.62, 0);
+    pLegL.castShadow = true;
+
+    const pLegR = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.56), pantsMat);
+    pLegR.position.set(0.3, 0.62, 0);
+    pLegR.castShadow = true;
+
+    player.add(pTorso, pHood, pHead, pHairTop, pHairBack, pArmL, pArmR, pLegL, pLegR);
     player.position.set(0.45, 0.22, 2.35);
     player.rotation.y = 0.38;
     scene.add(player);
@@ -231,35 +416,35 @@
     function applyTheme(theme) {
       if (theme === 'horror') {
         scene.background = new THREE.Color(0x0b1326);
-        scene.fog = new THREE.FogExp2(0x0b1326, 0.024);
-        ambientLight.color.setHex(0x5b6b99);
-        ambientLight.intensity = 0.85;
-        mainLight.color.setHex(0x93c5fd);
-        accentLight.color.setHex(0xffa42b);
-        groundMat.color.setHex(0x163020);
+        scene.fog = new THREE.FogExp2(0x0b1326, 0.022);
+        hemiLight.color.setHex(0x6b7db3);
+        hemiLight.groundColor.setHex(0x162238);
+        keyLight.color.setHex(0x93c5fd);
+        windowLight.color.setHex(0xff9e22);
+        groundMat.color.setHex(0x163320);
       } else if (theme === 'comedy') {
         scene.background = new THREE.Color(0x38bdf8);
         scene.fog = new THREE.FogExp2(0x38bdf8, 0.008);
-        ambientLight.color.setHex(0xffffff);
-        ambientLight.intensity = 1.0;
-        mainLight.color.setHex(0xfef08a);
-        accentLight.color.setHex(0xf472b6);
+        hemiLight.color.setHex(0xffffff);
+        hemiLight.groundColor.setHex(0x15803d);
+        keyLight.color.setHex(0xfef08a);
+        windowLight.color.setHex(0xf472b6);
         groundMat.color.setHex(0x22c55e);
       } else if (theme === 'mystery') {
         scene.background = new THREE.Color(0x16122b);
-        scene.fog = new THREE.FogExp2(0x16122b, 0.018);
-        ambientLight.color.setHex(0x8b7ec8);
-        ambientLight.intensity = 0.85;
-        mainLight.color.setHex(0xc4b5fd);
-        accentLight.color.setHex(0x38bdf8);
+        scene.fog = new THREE.FogExp2(0x16122b, 0.017);
+        hemiLight.color.setHex(0x8b7ec8);
+        hemiLight.groundColor.setHex(0x1e1b4b);
+        keyLight.color.setHex(0xc4b5fd);
+        windowLight.color.setHex(0x38bdf8);
         groundMat.color.setHex(0x1b332c);
       } else {
         scene.background = new THREE.Color(0x0ea5e9);
         scene.fog = new THREE.FogExp2(0x0ea5e9, 0.01);
-        ambientLight.color.setHex(0xffffff);
-        ambientLight.intensity = 0.95;
-        mainLight.color.setHex(0xfffbeb);
-        accentLight.color.setHex(0xfacc15);
+        hemiLight.color.setHex(0xffffff);
+        hemiLight.groundColor.setHex(0x166534);
+        keyLight.color.setHex(0xfffbeb);
+        windowLight.color.setHex(0xfacc15);
         groundMat.color.setHex(0x16a34a);
       }
     }
@@ -280,7 +465,7 @@
     }
 
     let lastActiveLine = '';
-    let activeTheme = 'adventure';
+    let activeTheme = 'horror';
 
     function refreshFromStory(lineText) {
       const theme = detectTheme(lineText);
@@ -303,139 +488,4 @@
     };
     document.getElementById('format').onchange = updateFormat;
     document.getElementById('genre').onchange = () => {
-      const firstLine = document.getElementById('storyLines').value.split('\n').filter(Boolean)[0] || '';
-      lastActiveLine = '';
-      refreshFromStory(firstLine);
-    };
-    updateFormat();
-
-    const clock = new THREE.Clock();
-    let isRecording = false;
-    let recStart = 0;
-    let totalDur = 30;
-
-    function wrapText(context, text, x, y, maxWidth, lineHeight) {
-      const words = text.split(' ');
-      let line = '';
-      const lines = [];
-      for (let w of words) {
-        const test = line + w + ' ';
-        if (context.measureText(test).width > maxWidth && line !== '') {
-          lines.push(line.trim());
-          line = w + ' ';
-        } else {
-          line = test;
-        }
-      }
-      lines.push(line.trim());
-      const startY = y - (lines.length - 1) * lineHeight;
-      lines.forEach((l, idx) => {
-        const ly = startY + idx * lineHeight;
-        context.strokeText(l, x, ly);
-        context.fillText(l, x, ly);
-      });
-    }
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      const rawLines = document.getElementById('storyLines').value.split('\n').map(s => s.trim()).filter(Boolean);
-      const elapsed = isRecording ? (performance.now() - recStart) / 1000 : t;
-      const currentLine = rawLines.length > 0
-        ? rawLines[Math.floor((elapsed / totalDur) * rawLines.length) % rawLines.length]
-        : '';
-
-      refreshFromStory(currentLine);
-
-      // Motion adapts to active theme
-      if (activeTheme === 'comedy') {
-        player.position.y = 0.22 + Math.abs(Math.sin(t * 7)) * 0.35;
-        pArmL.rotation.z = Math.sin(t * 7) * 0.6;
-        pArmR.rotation.z = -Math.sin(t * 7) * 0.6;
-      } else if (activeTheme === 'horror') {
-        player.position.y = 0.22 + Math.sin(t * 3.5) * 0.04;
-        pHead.rotation.y = Math.sin(t * 1.4) * 0.55;
-        pArmL.rotation.z = 0;
-        pArmR.rotation.z = 0;
-      } else {
-        player.position.y = 0.22 + Math.sin(t * 4.5) * 0.12;
-        pHead.rotation.y = Math.sin(t * 1.8) * 0.3;
-        pArmL.rotation.x = Math.sin(t * 4.5) * 0.35;
-        pArmR.rotation.x = -Math.sin(t * 4.5) * 0.35;
-      }
-
-      camera.position.x = 1.2 + Math.sin(t * 0.6) * 0.25;
-      camera.lookAt(0.25, 2.25, 0.4);
-
-      renderer.render(scene, camera);
-      const cw = outCanvas.width;
-      const ch = outCanvas.height;
-      ctx.drawImage(glCanvas, 0, 0, cw, ch);
-
-      if (currentLine) {
-        ctx.font = 'bold 40px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 10;
-        ctx.strokeStyle = '#000000';
-        ctx.fillStyle = activeTheme === 'comedy' ? '#ffffff' : '#facc15';
-        wrapText(ctx, currentLine, cw / 2, ch - 230, cw - 70, 52);
-      }
-    }
-    animate();
-
-    document.getElementById('recordBtn').onclick = async () => {
-      const btn = document.getElementById('recordBtn');
-      totalDur = Math.max(5, Math.min(180, Number(document.getElementById('duration').value) || 30));
-      btn.disabled = true;
-
-      const stream = outCanvas.captureStream(30);
-      let audioEl = null;
-
-      const file = document.getElementById('audioFile').files[0];
-      if (file) {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const dest = audioCtx.createMediaStreamDestination();
-        audioEl = new Audio(URL.createObjectURL(file));
-        const src = audioCtx.createMediaElementSource(audioEl);
-        src.connect(dest);
-        src.connect(audioCtx.destination);
-        dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
-        await audioEl.play();
-      }
-
-      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-      const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
-      const chunks = [];
-
-      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-      recorder.onstop = () => {
-        isRecording = false;
-        btn.disabled = false;
-        if (audioEl) audioEl.pause();
-        const blob = new Blob(chunks, { type: mime });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'roblox-story-video.webm';
-        a.click();
-        statusEl.textContent = '✅ Done! Video downloaded to your phone.';
-      };
-
-      isRecording = true;
-      recStart = performance.now();
-      recorder.start();
-
-      const timer = setInterval(() => {
-        const left = Math.max(0, Math.ceil(totalDur - (performance.now() - recStart) / 1000));
-        statusEl.textContent = `⏳ Rendering on phone CPU... ${left}s left (Keep screen awake)`;
-        if (left <= 0) {
-          clearInterval(timer);
-          if (recorder.state !== 'inactive') recorder.stop();
-        }
-      }, 500);
-    };
-  </script>
-</body>
-</html>
-
-
+      const firstLine = document.
