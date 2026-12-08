@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+     <!DOCTYPE html>
 <html lang="te">
 <head>
   <meta charset="UTF-8" />
@@ -16,9 +16,9 @@
     button { background: #2563eb; border: none; font-weight: 700; cursor: pointer; }
     button.record { background: #dc2626; }
     button:disabled { opacity: 0.5; }
-    #status { font-size: 13px; text-align: center; color: #facc15; font-weight: 600; min-height: 18px; }
+    #status { font-size: 13px; text-align: center; color: #facc15; font-weight: 600; min-height: 18px; word-break: break-word; }
     .preview-wrap { border: 2px solid #facc15; border-radius: 12px; overflow: hidden; background: #000; position: relative; max-width: 100%; }
-    canvas { display: block; max-width: 100%; height: auto; }
+    canvas { display: block; width: 100%; height: 100%; }
   </style>
 </head>
 <body>
@@ -83,10 +83,11 @@
     const statusEl = document.getElementById('status');
 
     const glCanvas = document.createElement('canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    glCanvas.width = 720;
+    glCanvas.height = 1280;
+    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(1);
+    renderer.setSize(720, 1280, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
 
@@ -95,7 +96,6 @@
     camera.position.set(1.25, 2.95, 8.8);
     camera.lookAt(0.25, 2.35, 0.35);
 
-    // Procedural Textures for realistic surface detail
     function makeSidingTexture(baseHex, lineHex) {
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
@@ -141,10 +141,6 @@
       const g = c.getContext('2d');
       g.fillStyle = baseHex;
       g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 600; i++) {
-        g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
-        g.fillRect((i * 73) % 256, (i * 137) % 256, 3, 3);
-      }
       g.strokeStyle = jointHex;
       g.lineWidth = 3;
       for (let x = 0; x <= 256; x += 64) {
@@ -166,7 +162,6 @@
       grad.addColorStop(1, '#ffe082');
       g.fillStyle = grad;
       g.fillRect(0, 0, 256, 256);
-      // Blinds / curtain lines
       g.fillStyle = 'rgba(120, 45, 0, 0.25)';
       for (let y = 18; y < 240; y += 22) {
         g.fillRect(10, y, 236, 7);
@@ -174,30 +169,18 @@
       return new THREE.CanvasTexture(c);
     }
 
-    // Lighting
-    const hemiLight = new THREE.HemisphereLight(0x8aa4e8, 0x1e293b, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0x8aa4e8, 0x1e293b, 0.9);
     const keyLight = new THREE.DirectionalLight(0xc7d2fe, 0.95);
     keyLight.position.set(-9, 18, 11);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
-
-    const windowLight = new THREE.PointLight(0xff9e22, 4.2, 16);
+    const windowLight = new THREE.PointLight(0xff9e22, 4.0, 16);
     windowLight.position.set(-2.35, 2.55, 1.85);
+    scene.add(hemiLight, keyLight, windowLight);
 
-    const porchLight = new THREE.PointLight(0xffe4b5, 1.5, 9);
-    porchLight.position.set(1.2, 3.25, 1.8);
-
-    scene.add(hemiLight, keyLight, windowLight, porchLight);
-
-    // Street, Curb, Sidewalk & Yard
-    const roadTex = makeConcreteTexture('#182030', '#0f1520');
     const road = new THREE.Mesh(
       new THREE.BoxGeometry(46, 0.2, 7.5),
-      new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85, metalness: 0.05 })
+      new THREE.MeshStandardMaterial({ map: makeConcreteTexture('#182030', '#0f1520'), roughness: 0.85 })
     );
     road.position.set(0, 0, 5.3);
-    road.receiveShadow = true;
     scene.add(road);
 
     const curb = new THREE.Mesh(
@@ -205,25 +188,20 @@
       new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 })
     );
     curb.position.set(0, 0.08, 1.55);
-    curb.receiveShadow = true;
     scene.add(curb);
 
-    const sidewalkTex = makeConcreteTexture('#7c8b9e', '#475569');
     const sidewalk = new THREE.Mesh(
       new THREE.BoxGeometry(46, 0.3, 3.1),
-      new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ map: makeConcreteTexture('#7c8b9e', '#475569'), roughness: 0.78 })
     );
     sidewalk.position.set(0, 0.06, 2.95);
-    sidewalk.receiveShadow = true;
     scene.add(sidewalk);
 
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x163320, roughness: 0.95 });
     const ground = new THREE.Mesh(new THREE.BoxGeometry(46, 0.25, 18), groundMat);
     ground.position.set(0, 0.02, -6.5);
-    ground.receiveShadow = true;
     scene.add(ground);
 
-    // Detailed Suburban House
     const house = new THREE.Group();
     const sidingTex = makeSidingTexture('#4f77a6', 'rgba(15, 23, 42, 0.35)');
     const roofTex = makeRoofTexture('#692934', 'rgba(20, 8, 12, 0.45)');
@@ -234,8 +212,6 @@
       new THREE.MeshStandardMaterial({ map: sidingTex, roughness: 0.72 })
     );
     mainBody.position.set(-1.1, 2.2, -1.6);
-    mainBody.castShadow = true;
-    mainBody.receiveShadow = true;
 
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(7.0, 2.75, 4),
@@ -243,7 +219,6 @@
     );
     roof.position.set(-1.1, 5.75, -1.6);
     roof.rotation.y = Math.PI / 4;
-    roof.castShadow = true;
 
     const gable = new THREE.Mesh(
       new THREE.BoxGeometry(3.4, 1.45, 0.18),
@@ -269,10 +244,8 @@
     const shutterMat = new THREE.MeshStandardMaterial({ color: 0xa81c24, roughness: 0.65 });
     const leftShutter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.68, 0.22), shutterMat);
     leftShutter.position.set(-3.72, 2.6, 1.24);
-    leftShutter.castShadow = true;
     const rightShutter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.68, 0.22), shutterMat);
     rightShutter.position.set(-1.18, 2.6, 1.24);
-    rightShutter.castShadow = true;
 
     const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.58, 2.78, 0.22), trimMat);
     doorFrame.position.set(1.25, 1.45, 1.22);
@@ -281,16 +254,13 @@
       new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 })
     );
     door.position.set(1.25, 1.38, 1.23);
-    door.castShadow = true;
 
     const step = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.35, 1.15), trimMat);
     step.position.set(1.25, 0.32, 1.68);
-    step.receiveShadow = true;
 
     house.add(mainBody, roof, gable, windowPane, winFrameTop, winFrameBot, paneV, paneH, leftShutter, rightShutter, doorFrame, door, step);
     scene.add(house);
 
-    // Picket Fence & Yard Bushes
     const fenceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
     const topRail = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.16, 0.14), fenceMat);
     topRail.position.set(-1.8, 1.22, 0.55);
@@ -302,18 +272,15 @@
     for (let x = -8.5; x <= 5.2; x += 0.72) {
       const picket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.55, 0.12), fenceMat);
       picket.position.set(x, 0.92, 0.55);
-      picket.castShadow = true;
       scene.add(picket);
 
       if (Math.abs(x + 2.4) < 3.6 && Math.abs(x - 0.9) > 0.75) {
         const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), bushMat);
         bush.position.set(x, 0.52, 0.22);
-        bush.castShadow = true;
         scene.add(bush);
       }
     }
 
-    // Dynamic Signboard Adapting to Current Story Line
     function makeDynamicSign(lineText, placeText, theme) {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 256;
@@ -349,17 +316,14 @@
     const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.14), signMat);
     signBoard.position.set(2.45, 2.25, 1.75);
     signBoard.rotation.y = -0.22;
-    signBoard.castShadow = true;
 
     const signPost = new THREE.Mesh(
       new THREE.CylinderGeometry(0.08, 0.08, 2.3),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5 })
     );
     signPost.position.set(2.45, 1.15, 1.75);
-    signPost.castShadow = true;
     scene.add(signBoard, signPost);
 
-    // Detailed Roblox Character
     const player = new THREE.Group();
     const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.72 });
     const skinMat = new THREE.MeshStandardMaterial({ color: 0x9a6b4c, roughness: 0.62 });
@@ -368,35 +332,22 @@
 
     const pTorso = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.35, 0.66), hoodieMat);
     pTorso.position.y = 1.85;
-    pTorso.castShadow = true;
-
     const pHood = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.36, 0.74), hoodieMat);
     pHood.position.set(0, 2.58, -0.05);
-
     const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.86, 0.86), skinMat);
     pHead.position.y = 3.02;
-    pHead.castShadow = true;
-
     const pHairTop = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.36, 0.94), hairMat);
     pHairTop.position.set(0, 3.42, -0.02);
     const pHairBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.55, 0.24), hairMat);
     pHairBack.position.set(0, 3.16, -0.38);
-
     const pArmL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
     pArmL.position.set(-0.86, 1.85, 0);
-    pArmL.castShadow = true;
-
     const pArmR = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
     pArmR.position.set(0.86, 1.85, 0);
-    pArmR.castShadow = true;
-
     const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.56), pantsMat);
     pLegL.position.set(-0.3, 0.62, 0);
-    pLegL.castShadow = true;
-
     const pLegR = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.56), pantsMat);
     pLegR.position.set(0.3, 0.62, 0);
-    pLegR.castShadow = true;
 
     player.add(pTorso, pHood, pHead, pHairTop, pHairBack, pArmL, pArmR, pLegL, pLegR);
     player.position.set(0.45, 0.22, 2.35);
@@ -488,4 +439,50 @@
     };
     document.getElementById('format').onchange = updateFormat;
     document.getElementById('genre').onchange = () => {
-      const firstLine = document.
+      const firstLine = document.getElementById('storyLines').value.split('\n').filter(Boolean)[0] || '';
+      lastActiveLine = '';
+      refreshFromStory(firstLine);
+    };
+    updateFormat();
+
+    const clock = new THREE.Clock();
+    let isRecording = false;
+    let recStart = 0;
+    let totalDur = 30;
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      const lines = [];
+      for (let w of words) {
+        const test = line + w + ' ';
+        if (context.measureText(test).width > maxWidth && line !== '') {
+          lines.push(line.trim());
+          line = w + ' ';
+        } else {
+          line = test;
+        }
+      }
+      lines.push(line.trim());
+      const startY = y - (lines.length - 1) * lineHeight;
+      lines.forEach((l, idx) => {
+        const ly = startY + idx * lineHeight;
+        context.strokeText(l, x, ly);
+        context.fillText(l, x, ly);
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      try {
+        const t = clock.getElapsedTime();
+
+        const rawLines = document.getElementById('storyLines').value.split('\n').map(s => s.trim()).filter(Boolean);
+        const elapsed = isRecording ? (performance.now() - recStart) / 1000 : t;
+        const currentLine = rawLines.length > 0
+          ? rawLines[Math.floor((elapsed / totalDur) * rawLines.length) % rawLines.length]
+          : '';
+
+        refreshFromStory(currentLine);
+
+        windowLight.intensity = 3.8 + Math.sin
