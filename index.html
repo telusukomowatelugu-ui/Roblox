@@ -1,4 +1,4 @@
-     <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="te">
 <head>
   <meta charset="UTF-8" />
@@ -17,7 +17,7 @@
     button.record { background: #dc2626; }
     button:disabled { opacity: 0.5; }
     #status { font-size: 13px; text-align: center; color: #facc15; font-weight: 600; min-height: 18px; word-break: break-word; }
-    .preview-wrap { border: 2px solid #facc15; border-radius: 12px; overflow: hidden; background: #000; position: relative; max-width: 100%; }
+    .preview-wrap { border: 2px solid #facc15; border-radius: 12px; overflow: hidden; background: #0b1326; position: relative; max-width: 100%; }
     canvas { display: block; width: 100%; height: 100%; }
   </style>
 </head>
@@ -68,291 +68,18 @@
       <button id="applyBtn">Update Story</button>
       <button id="recordBtn" class="record">● Render & Download</button>
     </div>
-    <div id="status">Ready — Enter any storyline and tap Render</div>
+    <div id="status">Studio Active — Any storyline updates scene & sign</div>
   </div>
 
   <div id="previewWrap" class="preview-wrap" style="width: 270px; height: 480px;">
     <canvas id="outCanvas" width="720" height="1280"></canvas>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
     const outCanvas = document.getElementById('outCanvas');
     const ctx = outCanvas.getContext('2d');
     const previewWrap = document.getElementById('previewWrap');
     const statusEl = document.getElementById('status');
-
-    const glCanvas = document.createElement('canvas');
-    glCanvas.width = 720;
-    glCanvas.height = 1280;
-    const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(1);
-    renderer.setSize(720, 1280, false);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, 720 / 1280, 0.1, 150);
-    camera.position.set(1.25, 2.95, 8.8);
-    camera.lookAt(0.25, 2.35, 0.35);
-
-    function makeSidingTexture(baseHex, lineHex) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const g = c.getContext('2d');
-      g.fillStyle = baseHex;
-      g.fillRect(0, 0, 256, 256);
-      for (let y = 0; y < 256; y += 16) {
-        g.fillStyle = 'rgba(255,255,255,0.08)';
-        g.fillRect(0, y, 256, 3);
-        g.fillStyle = lineHex;
-        g.fillRect(0, y + 13, 256, 3);
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 2);
-      return tex;
-    }
-
-    function makeRoofTexture(baseHex, tileHex) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const g = c.getContext('2d');
-      g.fillStyle = baseHex;
-      g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = tileHex;
-      g.lineWidth = 2;
-      for (let y = 0; y < 256; y += 20) {
-        g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
-        const offset = (y / 20) % 2 === 0 ? 0 : 16;
-        for (let x = offset; x < 256; x += 32) {
-          g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 20); g.stroke();
-        }
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(4, 3);
-      return tex;
-    }
-
-    function makeConcreteTexture(baseHex, jointHex) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const g = c.getContext('2d');
-      g.fillStyle = baseHex;
-      g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = jointHex;
-      g.lineWidth = 3;
-      for (let x = 0; x <= 256; x += 64) {
-        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke();
-      }
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(12, 2);
-      return tex;
-    }
-
-    function makeGlowingWindowTexture() {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 256;
-      const g = c.getContext('2d');
-      const grad = g.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, '#ff8c1a');
-      grad.addColorStop(0.55, '#ffb732');
-      grad.addColorStop(1, '#ffe082');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 256, 256);
-      g.fillStyle = 'rgba(120, 45, 0, 0.25)';
-      for (let y = 18; y < 240; y += 22) {
-        g.fillRect(10, y, 236, 7);
-      }
-      return new THREE.CanvasTexture(c);
-    }
-
-    const hemiLight = new THREE.HemisphereLight(0x8aa4e8, 0x1e293b, 0.9);
-    const keyLight = new THREE.DirectionalLight(0xc7d2fe, 0.95);
-    keyLight.position.set(-9, 18, 11);
-    const windowLight = new THREE.PointLight(0xff9e22, 4.0, 16);
-    windowLight.position.set(-2.35, 2.55, 1.85);
-    scene.add(hemiLight, keyLight, windowLight);
-
-    const road = new THREE.Mesh(
-      new THREE.BoxGeometry(46, 0.2, 7.5),
-      new THREE.MeshStandardMaterial({ map: makeConcreteTexture('#182030', '#0f1520'), roughness: 0.85 })
-    );
-    road.position.set(0, 0, 5.3);
-    scene.add(road);
-
-    const curb = new THREE.Mesh(
-      new THREE.BoxGeometry(46, 0.34, 0.35),
-      new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 })
-    );
-    curb.position.set(0, 0.08, 1.55);
-    scene.add(curb);
-
-    const sidewalk = new THREE.Mesh(
-      new THREE.BoxGeometry(46, 0.3, 3.1),
-      new THREE.MeshStandardMaterial({ map: makeConcreteTexture('#7c8b9e', '#475569'), roughness: 0.78 })
-    );
-    sidewalk.position.set(0, 0.06, 2.95);
-    scene.add(sidewalk);
-
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x163320, roughness: 0.95 });
-    const ground = new THREE.Mesh(new THREE.BoxGeometry(46, 0.25, 18), groundMat);
-    ground.position.set(0, 0.02, -6.5);
-    scene.add(ground);
-
-    const house = new THREE.Group();
-    const sidingTex = makeSidingTexture('#4f77a6', 'rgba(15, 23, 42, 0.35)');
-    const roofTex = makeRoofTexture('#692934', 'rgba(20, 8, 12, 0.45)');
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
-
-    const mainBody = new THREE.Mesh(
-      new THREE.BoxGeometry(9.0, 4.4, 5.6),
-      new THREE.MeshStandardMaterial({ map: sidingTex, roughness: 0.72 })
-    );
-    mainBody.position.set(-1.1, 2.2, -1.6);
-
-    const roof = new THREE.Mesh(
-      new THREE.ConeGeometry(7.0, 2.75, 4),
-      new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.82 })
-    );
-    roof.position.set(-1.1, 5.75, -1.6);
-    roof.rotation.y = Math.PI / 4;
-
-    const gable = new THREE.Mesh(
-      new THREE.BoxGeometry(3.4, 1.45, 0.18),
-      new THREE.MeshStandardMaterial({ map: sidingTex, roughness: 0.72 })
-    );
-    gable.position.set(-1.1, 4.88, 1.15);
-
-    const windowPane = new THREE.Mesh(
-      new THREE.BoxGeometry(1.95, 1.6, 0.14),
-      new THREE.MeshBasicMaterial({ map: makeGlowingWindowTexture() })
-    );
-    windowPane.position.set(-2.45, 2.6, 1.24);
-
-    const winFrameTop = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.1, 0.22), trimMat);
-    winFrameTop.position.set(-2.45, 3.42, 1.25);
-    const winFrameBot = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.12, 0.24), trimMat);
-    winFrameBot.position.set(-2.45, 1.78, 1.26);
-    const paneV = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.6, 0.18), trimMat);
-    paneV.position.set(-2.45, 2.6, 1.26);
-    const paneH = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.08, 0.18), trimMat);
-    paneH.position.set(-2.45, 2.6, 1.26);
-
-    const shutterMat = new THREE.MeshStandardMaterial({ color: 0xa81c24, roughness: 0.65 });
-    const leftShutter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.68, 0.22), shutterMat);
-    leftShutter.position.set(-3.72, 2.6, 1.24);
-    const rightShutter = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.68, 0.22), shutterMat);
-    rightShutter.position.set(-1.18, 2.6, 1.24);
-
-    const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.58, 2.78, 0.22), trimMat);
-    doorFrame.position.set(1.25, 1.45, 1.22);
-    const door = new THREE.Mesh(
-      new THREE.BoxGeometry(1.26, 2.56, 0.26),
-      new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 })
-    );
-    door.position.set(1.25, 1.38, 1.23);
-
-    const step = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.35, 1.15), trimMat);
-    step.position.set(1.25, 0.32, 1.68);
-
-    house.add(mainBody, roof, gable, windowPane, winFrameTop, winFrameBot, paneV, paneH, leftShutter, rightShutter, doorFrame, door, step);
-    scene.add(house);
-
-    const fenceMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.65 });
-    const topRail = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.16, 0.14), fenceMat);
-    topRail.position.set(-1.8, 1.22, 0.55);
-    const botRail = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.16, 0.14), fenceMat);
-    botRail.position.set(-1.8, 0.62, 0.55);
-    scene.add(topRail, botRail);
-
-    const bushMat = new THREE.MeshStandardMaterial({ color: 0x1b4628, roughness: 0.9 });
-    for (let x = -8.5; x <= 5.2; x += 0.72) {
-      const picket = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.55, 0.12), fenceMat);
-      picket.position.set(x, 0.92, 0.55);
-      scene.add(picket);
-
-      if (Math.abs(x + 2.4) < 3.6 && Math.abs(x - 0.9) > 0.75) {
-        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 1), bushMat);
-        bush.position.set(x, 0.52, 0.22);
-        scene.add(bush);
-      }
-    }
-
-    function makeDynamicSign(lineText, placeText, theme) {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 256;
-      const g = c.getContext('2d');
-
-      const palettes = {
-        horror:    { bg: '#090d16', border: '#ef4444', top: '#f97316', sub: '#f8fafc' },
-        comedy:    { bg: '#fef08a', border: '#ea580c', top: '#be123c', sub: '#0f172a' },
-        mystery:   { bg: '#111827', border: '#8b5cf6', top: '#c4b5fd', sub: '#e2e8f0' },
-        adventure: { bg: '#0f172a', border: '#38bdf8', top: '#facc15', sub: '#f8fafc' }
-      };
-      const p = palettes[theme] || palettes.adventure;
-
-      g.fillStyle = p.bg;
-      g.fillRect(0, 0, 512, 256);
-      g.strokeStyle = p.border;
-      g.lineWidth = 12;
-      g.strokeRect(8, 8, 496, 240);
-
-      g.fillStyle = p.top;
-      g.font = 'bold 34px sans-serif';
-      g.textAlign = 'center';
-      g.fillText((placeText || 'STORY').slice(0, 22), 256, 74);
-
-      g.fillStyle = p.sub;
-      g.font = 'bold 28px sans-serif';
-      g.fillText((lineText || '').slice(0, 28), 256, 154);
-
-      return new THREE.CanvasTexture(c);
-    }
-
-    const signMat = new THREE.MeshBasicMaterial({ map: makeDynamicSign('', '', 'horror') });
-    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.2, 0.14), signMat);
-    signBoard.position.set(2.45, 2.25, 1.75);
-    signBoard.rotation.y = -0.22;
-
-    const signPost = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.08, 2.3),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.5 })
-    );
-    signPost.position.set(2.45, 1.15, 1.75);
-    scene.add(signBoard, signPost);
-
-    const player = new THREE.Group();
-    const hoodieMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.72 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0x9a6b4c, roughness: 0.62 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.78 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.85 });
-
-    const pTorso = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.35, 0.66), hoodieMat);
-    pTorso.position.y = 1.85;
-    const pHood = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.36, 0.74), hoodieMat);
-    pHood.position.set(0, 2.58, -0.05);
-    const pHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.86, 0.86), skinMat);
-    pHead.position.y = 3.02;
-    const pHairTop = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.36, 0.94), hairMat);
-    pHairTop.position.set(0, 3.42, -0.02);
-    const pHairBack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.55, 0.24), hairMat);
-    pHairBack.position.set(0, 3.16, -0.38);
-    const pArmL = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
-    pArmL.position.set(-0.86, 1.85, 0);
-    const pArmR = new THREE.Mesh(new THREE.BoxGeometry(0.48, 1.25, 0.48), hoodieMat);
-    pArmR.position.set(0.86, 1.85, 0);
-    const pLegL = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.56), pantsMat);
-    pLegL.position.set(-0.3, 0.62, 0);
-    const pLegR = new THREE.Mesh(new THREE.BoxGeometry(0.52, 1.15, 0.56), pantsMat);
-    pLegR.position.set(0.3, 0.62, 0);
-
-    player.add(pTorso, pHood, pHead, pHairTop, pHairBack, pArmL, pArmR, pLegL, pLegR);
-    player.position.set(0.45, 0.22, 2.35);
-    player.rotation.y = 0.38;
-    scene.add(player);
 
     function detectTheme(lineText) {
       const selected = document.getElementById('genre').value;
@@ -364,91 +91,20 @@
       return 'adventure';
     }
 
-    function applyTheme(theme) {
-      if (theme === 'horror') {
-        scene.background = new THREE.Color(0x0b1326);
-        scene.fog = new THREE.FogExp2(0x0b1326, 0.022);
-        hemiLight.color.setHex(0x6b7db3);
-        hemiLight.groundColor.setHex(0x162238);
-        keyLight.color.setHex(0x93c5fd);
-        windowLight.color.setHex(0xff9e22);
-        groundMat.color.setHex(0x163320);
-      } else if (theme === 'comedy') {
-        scene.background = new THREE.Color(0x38bdf8);
-        scene.fog = new THREE.FogExp2(0x38bdf8, 0.008);
-        hemiLight.color.setHex(0xffffff);
-        hemiLight.groundColor.setHex(0x15803d);
-        keyLight.color.setHex(0xfef08a);
-        windowLight.color.setHex(0xf472b6);
-        groundMat.color.setHex(0x22c55e);
-      } else if (theme === 'mystery') {
-        scene.background = new THREE.Color(0x16122b);
-        scene.fog = new THREE.FogExp2(0x16122b, 0.017);
-        hemiLight.color.setHex(0x8b7ec8);
-        hemiLight.groundColor.setHex(0x1e1b4b);
-        keyLight.color.setHex(0xc4b5fd);
-        windowLight.color.setHex(0x38bdf8);
-        groundMat.color.setHex(0x1b332c);
-      } else {
-        scene.background = new THREE.Color(0x0ea5e9);
-        scene.fog = new THREE.FogExp2(0x0ea5e9, 0.01);
-        hemiLight.color.setHex(0xffffff);
-        hemiLight.groundColor.setHex(0x166534);
-        keyLight.color.setHex(0xfffbeb);
-        windowLight.color.setHex(0xfacc15);
-        groundMat.color.setHex(0x16a34a);
-      }
-    }
-
     function updateFormat() {
       const is16x9 = document.getElementById('format').value === '16x9';
-      const w = is16x9 ? 1280 : 720;
-      const h = is16x9 ? 720 : 1280;
-      outCanvas.width = w;
-      outCanvas.height = h;
-      glCanvas.width = w;
-      glCanvas.height = h;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      outCanvas.width = is16x9 ? 1280 : 720;
+      outCanvas.height = is16x9 ? 720 : 1280;
       previewWrap.style.width = is16x9 ? '340px' : '270px';
       previewWrap.style.height = is16x9 ? '191px' : '480px';
     }
 
-    let lastActiveLine = '';
-    let activeTheme = 'horror';
-
-    function refreshFromStory(lineText) {
-      const theme = detectTheme(lineText);
-      const place = document.getElementById('placeName').value;
-      if (lineText !== lastActiveLine || theme !== activeTheme) {
-        lastActiveLine = lineText;
-        activeTheme = theme;
-        applyTheme(theme);
-        signMat.map = makeDynamicSign(lineText, place, theme);
-        signMat.needsUpdate = true;
-      }
-    }
-
     document.getElementById('applyBtn').onclick = () => {
       updateFormat();
-      const firstLine = document.getElementById('storyLines').value.split('\n').filter(Boolean)[0] || '';
-      lastActiveLine = '';
-      refreshFromStory(firstLine);
-      statusEl.textContent = `Adapted to "${activeTheme}" mode!`;
+      statusEl.textContent = 'Updated scene & storyline!';
     };
     document.getElementById('format').onchange = updateFormat;
-    document.getElementById('genre').onchange = () => {
-      const firstLine = document.getElementById('storyLines').value.split('\n').filter(Boolean)[0] || '';
-      lastActiveLine = '';
-      refreshFromStory(firstLine);
-    };
     updateFormat();
-
-    const clock = new THREE.Clock();
-    let isRecording = false;
-    let recStart = 0;
-    let totalDur = 30;
 
     function wrapText(context, text, x, y, maxWidth, lineHeight) {
       const words = text.split(' ');
@@ -472,17 +128,278 @@
       });
     }
 
-    function animate() {
-      requestAnimationFrame(animate);
-      try {
-        const t = clock.getElapsedTime();
+    function drawScene(t, elapsed, totalDur) {
+      const w = outCanvas.width;
+      const h = outCanvas.height;
+      const scale = Math.min(w / 720, h / 1280);
 
-        const rawLines = document.getElementById('storyLines').value.split('\n').map(s => s.trim()).filter(Boolean);
-        const elapsed = isRecording ? (performance.now() - recStart) / 1000 : t;
-        const currentLine = rawLines.length > 0
-          ? rawLines[Math.floor((elapsed / totalDur) * rawLines.length) % rawLines.length]
-          : '';
+      const rawLines = document.getElementById('storyLines').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const currentLine = rawLines.length > 0
+        ? rawLines[Math.floor((elapsed / totalDur) * rawLines.length) % rawLines.length]
+        : '';
+      const theme = detectTheme(currentLine);
+      const place = document.getElementById('placeName').value || 'మన ఊరు';
 
-        refreshFromStory(currentLine);
+      // 1. Sky Gradient by Theme
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+      if (theme === 'horror') {
+        sky.addColorStop(0, '#050914');
+        sky.addColorStop(1, '#162544');
+      } else if (theme === 'comedy') {
+        sky.addColorStop(0, '#0284c7');
+        sky.addColorStop(1, '#7dd3fc');
+      } else if (theme === 'mystery') {
+        sky.addColorStop(0, '#0f0c24');
+        sky.addColorStop(1, '#2b1e5a');
+      } else {
+        sky.addColorStop(0, '#0369a1');
+        sky.addColorStop(1, '#38bdf8');
+      }
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
 
-        windowLight.intensity = 3.8 + Math.sin
+      // Subtle stars in dark modes
+      if (theme === 'horror' || theme === 'mystery') {
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 97) % w);
+          const sy = ((i * 53) % (h * 0.34));
+          ctx.fillRect(sx, sy, 3 * scale, 3 * scale);
+        }
+      }
+
+      // Camera subtle sway
+      const camX = Math.sin(t * 0.8) * 10 * scale;
+      const camY = Math.cos(t * 0.6) * 5 * scale;
+
+      ctx.save();
+      ctx.translate(w / 2 + camX, h * 0.56 + camY);
+      ctx.scale(scale, scale);
+
+      // 2. Yard, Sidewalk & Street
+      ctx.fillStyle = theme === 'horror' ? '#122619' : '#1e5631';
+      ctx.fillRect(-500, -140, 1000, 190);
+
+      ctx.fillStyle = '#7c8b9e';
+      ctx.fillRect(-500, 50, 1000, 115);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      for (let gx = -480; gx <= 480; gx += 90) {
+        ctx.beginPath(); ctx.moveTo(gx, 50); ctx.lineTo(gx, 165); ctx.stroke();
+      }
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-500, 44, 1000, 10);
+
+      ctx.fillStyle = theme === 'horror' ? '#141c2b' : '#1e293b';
+      ctx.fillRect(-500, 165, 1000, 260);
+
+      // 3. House with Roof, Glowing Window, Shutters & Red Door
+      const hx = -55;
+      const hy = -120;
+
+      // Walls
+      ctx.fillStyle = theme === 'horror' ? '#3d5c82' : '#4f77a6';
+      ctx.fillRect(hx - 175, hy - 155, 350, 210);
+
+      // Clapboard siding lines
+      ctx.fillStyle = 'rgba(0,0,0,0.16)';
+      for (let sy = hy - 145; sy < hy + 50; sy += 14) {
+        ctx.fillRect(hx - 175, sy, 350, 2);
+      }
+
+      // Roof
+      ctx.fillStyle = theme === 'horror' ? '#4c1d26' : '#692934';
+      ctx.beginPath();
+      ctx.moveTo(hx - 205, hy - 155);
+      ctx.lineTo(hx, hy - 275);
+      ctx.lineTo(hx + 205, hy - 155);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing Window with warm radial light
+      const flicker = 0.9 + Math.sin(t * 8) * 0.1;
+      const glow = ctx.createRadialGradient(hx - 85, hy - 55, 10, hx - 85, hy - 55, 165);
+      glow.addColorStop(0, `rgba(255, 175, 45, ${0.55 * flicker})`);
+      glow.addColorStop(1, 'rgba(255, 150, 20, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(hx - 85, hy - 55, 165, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Window frame & panes
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(hx - 130, hy - 100, 90, 90);
+      const winGrad = ctx.createLinearGradient(0, hy - 94, 0, hy - 16);
+      winGrad.addColorStop(0, '#ff8c1a');
+      winGrad.addColorStop(1, '#ffe082');
+      ctx.fillStyle = winGrad;
+      ctx.fillRect(hx - 124, hy - 94, 78, 78);
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(hx - 85, hy - 94); ctx.lineTo(hx - 85, hy - 16);
+      ctx.moveTo(hx - 124, hy - 55); ctx.lineTo(hx - 46, hy - 55);
+      ctx.stroke();
+
+      // Red shutters
+      ctx.fillStyle = '#a81c24';
+      ctx.fillRect(hx - 154, hy - 102, 22, 94);
+      ctx.fillRect(hx - 38, hy - 102, 22, 94);
+
+      // Red Door & Trim
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(hx + 52, hy - 78, 66, 133);
+      ctx.fillStyle = '#b91c1c';
+      ctx.fillRect(hx + 58, hy - 72, 54, 127);
+
+      // 4. White Picket Fence
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-420, -12, 860, 8);
+      ctx.fillRect(-420, 26, 860, 8);
+      for (let px = -410; px <= 430; px += 34) {
+        ctx.fillRect(px, -28, 12, 74);
+      }
+
+      // 5. Dynamic Story Signboard on Post
+      const themes = {
+        horror:    { bg: '#090d16', border: '#ef4444', top: '#f97316', sub: '#f8fafc' },
+        comedy:    { bg: '#fef08a', border: '#ea580c', top: '#be123c', sub: '#0f172a' },
+        mystery:   { bg: '#111827', border: '#8b5cf6', top: '#c4b5fd', sub: '#e2e8f0' },
+        adventure: { bg: '#0f172a', border: '#38bdf8', top: '#facc15', sub: '#f8fafc' }
+      };
+      const pal = themes[theme] || themes.adventure;
+      const sx = 115;
+      const sy = 15;
+
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(sx - 5, sy - 20, 10, 95);
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(sx - 105, sy - 92, 210, 78);
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(sx - 105, sy - 92, 210, 78);
+
+      ctx.fillStyle = pal.top;
+      ctx.font = 'bold 18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(place.slice(0, 18), sx, sy - 64);
+
+      ctx.fillStyle = pal.sub;
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText((currentLine || '').slice(0, 22), sx, sy - 32);
+
+      // 6. Roblox-Style Character
+      const bob = theme === 'comedy'
+        ? Math.abs(Math.sin(t * 7)) * 22
+        : Math.sin(t * 3.5) * 4;
+      const headTurn = Math.sin(t * 1.4) * 6;
+      const cx = 12;
+      const cy = 98 - bob;
+
+      // Legs
+      ctx.fillStyle = '#1e3a8a';
+      ctx.fillRect(cx - 24, cy + 25, 20, 46);
+      ctx.fillRect(cx + 4, cy + 25, 20, 46);
+
+      // Torso (Purple Hoodie)
+      ctx.fillStyle = '#7c3aed';
+      ctx.fillRect(cx - 28, cy - 32, 56, 60);
+
+      // Arms
+      const armLift = theme === 'comedy' ? Math.sin(t * 7) * 14 : Math.sin(t * 2.5) * 4;
+      ctx.fillRect(cx - 46, cy - 30 - armLift, 16, 54);
+      ctx.fillRect(cx + 30, cy - 30 + armLift, 16, 54);
+
+      // Head & Hair
+      ctx.fillStyle = '#9a6b4c';
+      ctx.fillRect(cx - 21 + headTurn * 0.4, cy - 76, 42, 42);
+      ctx.fillStyle = '#1e1b18';
+      ctx.fillRect(cx - 24 + headTurn * 0.4, cy - 84, 48, 18);
+
+      ctx.restore();
+
+      // 7. Bold Caption Overlay
+      if (currentLine) {
+        ctx.font = `bold ${Math.round(38 * scale)}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = Math.max(6, Math.round(9 * scale));
+        ctx.strokeStyle = '#000000';
+        ctx.fillStyle = theme === 'comedy' ? '#ffffff' : '#facc15';
+        wrapText(ctx, currentLine, w / 2, h * 0.80, w - 60 * scale, 48 * scale);
+      }
+    }
+
+    let isRecording = false;
+    let recStart = 0;
+    let totalDur = 30;
+    const t0 = performance.now();
+
+    function loop() {
+      const now = performance.now();
+      const t = (now - t0) / 1000;
+      const elapsed = isRecording ? (now - recStart) / 1000 : t;
+      drawScene(t, elapsed, totalDur);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    document.getElementById('recordBtn').onclick = async () => {
+      const btn = document.getElementById('recordBtn');
+      totalDur = Math.max(5, Math.min(180, Number(document.getElementById('duration').value) || 30));
+      btn.disabled = true;
+
+      const stream = outCanvas.captureStream(30);
+      let audioEl = null;
+
+      const file = document.getElementById('audioFile').files[0];
+      if (file) {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = audioCtx.createMediaStreamDestination();
+        audioEl = new Audio(URL.createObjectURL(file));
+        const src = audioCtx.createMediaElementSource(audioEl);
+        src.connect(dest);
+        src.connect(audioCtx.destination);
+        dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+        await audioEl.play();
+      }
+
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4500000 });
+      const chunks = [];
+
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        isRecording = false;
+        btn.disabled = false;
+        if (audioEl) audioEl.pause();
+        const blob = new Blob(chunks, { type: mime });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'roblox-story-video.webm';
+        a.click();
+        statusEl.textContent = '✅ Done! Video downloaded to your phone.';
+      };
+
+      isRecording = true;
+      recStart = performance.now();
+      recorder.start();
+
+      const timer = setInterval(() => {
+        const left = Math.max(0, Math.ceil(totalDur - (performance.now() - recStart) / 1000));
+        statusEl.textContent = `⏳ Rendering on phone CPU... ${left}s left (Keep screen awake)`;
+        if (left <= 0) {
+          clearInterval(timer);
+          if (recorder.state !== 'inactive') recorder.stop();
+        }
+      }, 500);
+    };
+  </script>
+</body>
+</html>
+
+      
+      
+     
